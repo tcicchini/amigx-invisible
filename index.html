@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amigo invisible</title>
+<title>Amigx invisible</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Young+Serif&display=swap" rel="stylesheet">
@@ -138,7 +138,7 @@
 
   function mostrarError(msg) {
     document.getElementById('app').replaceChildren(
-      el('h1', null, 'Amigo invisible'),
+      el('h1', null, 'Amigx invisible'),
       el('p', { class: 'error' }, msg));
   }
 
@@ -163,7 +163,7 @@
 
   function formDeseos() {
     const ta = el('textarea', { id: 'deseos', maxlength: '2000',
-      placeholder: 'Ej.: un libro de cocina, medias de lana, algo para el jardín…' });
+      placeholder: 'Ej.: buzo de algodón talle M, azul o gris. Un libro de cocina vegetariana. Auriculares inalámbricos.' });
     ta.value = estado.misDeseos;
     const err = el('p', { class: 'error', role: 'alert' });
     const guardar = el('button', { type: 'button' }, estado.revelado ? 'Guardar cambios' : 'Guardar mis deseos');
@@ -178,7 +178,9 @@
       el('h2', null, estado.revelado ? 'Tus deseos' : 'Primero, tus deseos'),
       !estado.revelado && el('p', { class: 'aviso' },
         'Cuando los guardes vas a ver a quién le regalás.' + (estado.limite ? ' Fecha límite: ' + estado.limite + '.' : '')),
-      el('label', { for: 'deseos', class: 'aviso' }, 'Qué te gustaría recibir. Podés dar varias opciones, talles o links.'),
+      el('p', { class: 'aviso' }, 'Cuanto más detalle, mejor. Si pedís ropa o calzado, indicá el talle. ' +
+        'Si hay variantes, aclaralas: color, modelo, marca. Podés sumar links.'),
+      el('label', { for: 'deseos', class: 'aviso' }, 'Qué te gustaría recibir (podés dar varias opciones)'),
       ta, err,
       el('div', { class: 'acciones' }, guardar,
         estado.revelado && el('button', { type: 'button', class: 'secundario',
@@ -223,7 +225,7 @@
     });
 
     return el('section', null,
-      el('h2', null, aMiAmigo ? 'Escribile a ' + estado.amigo.nombre : 'Tu amigo invisible'),
+      el('h2', null, aMiAmigo ? 'Escribile a ' + estado.amigo.nombre : 'Tu amigx invisible'),
       el('p', { class: 'aviso' }, aMiAmigo
         ? 'No va a saber que sos vos. Sirve para preguntar talles, colores o lo que necesites.'
         : 'Acá ves lo que te escribe quien te regala a vos, y podés responderle.'),
@@ -231,7 +233,7 @@
         msgs.length
           ? msgs.map(m => el('div', { class: 'msg ' + (m.mio ? 'mio' : 'otro') }, m.texto, el('small', null, m.fecha)))
           : el('p', { class: 'aviso' }, aMiAmigo ? 'Sin mensajes todavía.' : 'Todavía no te escribió.')),
-      el('label', { for: id, class: 'aviso' }, aMiAmigo ? 'Tu mensaje (anónimo)' : 'Mensaje para tu amigo invisible'),
+      el('label', { for: id, class: 'aviso' }, aMiAmigo ? 'Tu mensaje (anónimo)' : 'Mensaje para tu amigx invisible'),
       ta, err, enviar);
   }
 
