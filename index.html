@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo invisible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #EEF3F1;
+    --papel: #FFFFFF;
+    --tinta: #1B2430;
+    --suave: #5B6873;
+    --linea: #D5DFDB;
+    --pino: #1F4D3A;
+    --arandano: #B3263E;
+    --oro: #C29B2B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.55 Figtree, system-ui, sans-serif; }
+  main { max-width: 600px; margin: 0 auto; padding: 40px 20px 72px; }
+
+  h1, h2, .nombre { font-family: "Young Serif", Georgia, serif; font-weight: 400; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 12px; color: var(--pino); }
+  h2 { font-size: 1.3rem; line-height: 1.3; margin: 44px 0 10px; }
+
+  .dato { margin: 0 0 2px; color: var(--suave); }
+  .dato b { color: var(--tinta); font-weight: 500; }
+  .aviso { color: var(--suave); font-size: .95rem; margin: 0 0 10px; }
+  .error { color: var(--arandano); font-weight: 500; min-height: 1.2em; margin: 8px 0; }
+
+  label { display: block; margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 150px; padding: 12px; resize: vertical;
+    border: 1px solid var(--linea); border-radius: 8px;
+    background: var(--papel); color: var(--tinta); font: inherit;
+  }
+  textarea.corto { min-height: 72px; }
+  textarea:focus, button:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+
+  .acciones { display: flex; gap: 16px; align-items: center; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer;
+    border: 0; border-radius: 8px; padding: 12px 20px;
+    background: var(--arandano); color: #fff;
+  }
+  button.secundario { background: none; color: var(--pino); padding: 4px 0; text-decoration: underline; font-weight: 500; }
+  button:disabled { opacity: .6; cursor: wait; }
+
+  /* La etiqueta de regalo: el único elemento llamativo */
+  .colgante {
+    position: relative; max-width: 420px; margin: 72px auto 0;
+    filter: drop-shadow(0 8px 16px rgba(31, 77, 58, .18));
+    transform-origin: 50% -48px;
+  }
+  .colgante::before {
+    content: ""; position: absolute; z-index: 2;
+    left: 50%; top: -48px; width: 2px; height: 70px;
+    background: var(--oro); transform: translateX(-50%);
+  }
+  .etiqueta {
+    position: relative; background: var(--papel); text-align: center;
+    padding: 58px 28px 34px;
+    clip-path: polygon(20% 0, 80% 0, 100% 16%, 100% 100%, 0 100%, 0 16%);
+  }
+  .etiqueta::before {
+    content: ""; position: absolute; z-index: 3;
+    left: 50%; top: 18px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--fondo); border: 2px solid var(--oro); transform: translateX(-50%);
+  }
+  .para { margin: 0; color: var(--suave); }
+  .nombre { margin: 4px 0 0; font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1.1; color: var(--arandano); overflow-wrap: anywhere; }
+  .animar { animation: balanceo 1.4s cubic-bezier(.3, 1.6, .5, 1) both; }
+  @keyframes balanceo {
+    0% { transform: rotate(-9deg); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: rotate(0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .animar { animation: none; } }
+
+  .deseos {
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--papel); border-left: 3px solid var(--pino);
+    padding: 14px 16px; border-radius: 0 8px 8px 0; margin-bottom: 8px;
+  }
+
+  .hilo { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; }
+  .msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg small { display: block; font-size: .75rem; opacity: .7; margin-top: 2px; }
+  .msg.otro { align-self: flex-start; background: var(--papel); border-bottom-left-radius: 4px; }
+  .msg.mio { align-self: flex-end; background: var(--pino); color: #fff; border-bottom-right-radius: 4px; }
+</style>
+</head>
+<body>
+<main id="app"><p class="aviso">Cargando…</p></main>
+
+<script>
+  // Pegá acá la URL de la implementación de Apps Script (termina en /exec)
+  const API = 'https://script.google.com/macros/s/AKfycbyFcJS6t-AyivCWlfZciKELU-OouBllV-tmlggG1WhF3ULfdi0oLdoIehgRRXcGqGZW/exec';
+
+  const TOKEN = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-f0-9-]/gi, '');
+  let estado = null;
+  let editando = false;
+  let yaAnimado = false;
+
+  function el(tag, attrs, ...hijos) {
+    const e = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      if (k === 'class') e.className = attrs[k];
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    hijos.flat().forEach(h => {
+      if (h == null || h === false || h === '') return;
+      e.append(h instanceof Node ? h : document.createTextNode(String(h)));
+    });
+    return e;
+  }
+
+  async function llamar(accion, ...args) {
+    let r;
+    try {
+      // Cuerpo como texto plano: evita el preflight CORS y no se envían cookies de Google
+      const resp = await fetch(API, { method: 'POST', body: JSON.stringify({ accion, args }) });
+      r = await resp.json();
+    } catch (e) {
+      throw new Error('No se pudo conectar. Revisá tu conexión e intentá de nuevo.');
+    }
+    if (!r.ok) throw new Error(r.error);
+    return r.data;
+  }
+
+  function limpiar(err) {
+    return String((err && err.message) || err).replace(/^(Error|Exception):\s*/, '');
+  }
+
+  function mostrarError(msg) {
+    document.getElementById('app').replaceChildren(
+      el('h1', null, 'Amigo invisible'),
+      el('p', { class: 'error' }, msg));
+  }
+
+  async function cargar() {
+    if (!TOKEN) { mostrarError('Falta tu link personal. Abrí esta página desde el mail de invitación.'); return; }
+    try { estado = await llamar('obtenerEstado', TOKEN); render(); }
+    catch (e) { mostrarError(limpiar(e)); }
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    app.replaceChildren(
+      el('h1', null, estado.evento),
+      el('p', { class: 'dato' }, 'Hola, ', el('b', null, estado.nombre), '.'),
+      el('p', { class: 'dato' }, 'Presupuesto: ', el('b', null, estado.rango)),
+      estado.fechaEvento && el('p', { class: 'dato' }, 'Intercambio: ', el('b', null, estado.fechaEvento)));
+
+    if (!estado.revelado) { app.append(formDeseos()); return; }
+
+    app.append(revelacion(), editando ? formDeseos() : misDeseos(), hilo('amigo'), hilo('regalador'));
+  }
+
+  function formDeseos() {
+    const ta = el('textarea', { id: 'deseos', maxlength: '2000',
+      placeholder: 'Ej.: un libro de cocina, medias de lana, algo para el jardín…' });
+    ta.value = estado.misDeseos;
+    const err = el('p', { class: 'error', role: 'alert' });
+    const guardar = el('button', { type: 'button' }, estado.revelado ? 'Guardar cambios' : 'Guardar mis deseos');
+
+    guardar.addEventListener('click', async () => {
+      guardar.disabled = true; err.textContent = '';
+      try { estado = await llamar('guardarDeseos', TOKEN, ta.value); editando = false; render(); }
+      catch (e) { err.textContent = limpiar(e); guardar.disabled = false; }
+    });
+
+    return el('section', null,
+      el('h2', null, estado.revelado ? 'Tus deseos' : 'Primero, tus deseos'),
+      !estado.revelado && el('p', { class: 'aviso' },
+        'Cuando los guardes vas a ver a quién le regalás.' + (estado.limite ? ' Fecha límite: ' + estado.limite + '.' : '')),
+      el('label', { for: 'deseos', class: 'aviso' }, 'Qué te gustaría recibir. Podés dar varias opciones, talles o links.'),
+      ta, err,
+      el('div', { class: 'acciones' }, guardar,
+        estado.revelado && el('button', { type: 'button', class: 'secundario',
+          onclick: () => { editando = false; render(); } }, 'Cancelar')));
+  }
+
+  function revelacion() {
+    const a = estado.amigo;
+    const etiqueta = el('div', { class: 'colgante' + (yaAnimado ? '' : ' animar') },
+      el('div', { class: 'etiqueta' },
+        el('p', { class: 'para' }, 'Le regalás a'),
+        el('p', { class: 'nombre' }, a.nombre)));
+    yaAnimado = true;
+
+    return el('section', null, etiqueta,
+      el('h2', null, 'Lo que pidió'),
+      a.deseos
+        ? el('div', { class: 'deseos' }, a.deseos)
+        : el('p', { class: 'aviso' }, 'Todavía no cargó sus deseos. Te avisamos por mail cuando lo haga.'));
+  }
+
+  function misDeseos() {
+    return el('section', null,
+      el('h2', null, 'Tus deseos'),
+      el('div', { class: 'deseos' }, estado.misDeseos),
+      el('button', { type: 'button', class: 'secundario',
+        onclick: () => { editando = true; render(); } }, 'Editar mis deseos'));
+  }
+
+  function hilo(tipo) {
+    const aMiAmigo = tipo === 'amigo';
+    const msgs = aMiAmigo ? estado.conAmigo : estado.conRegalador;
+    const id = 'msg-' + tipo;
+    const ta = el('textarea', { id: id, class: 'corto', maxlength: '400' });
+    const err = el('p', { class: 'error', role: 'alert' });
+    const enviar = el('button', { type: 'button' }, 'Enviar mensaje');
+
+    enviar.addEventListener('click', async () => {
+      enviar.disabled = true; err.textContent = '';
+      try { estado = await llamar('enviarMensaje', TOKEN, tipo, ta.value); render(); }
+      catch (e) { err.textContent = limpiar(e); enviar.disabled = false; }
+    });
+
+    return el('section', null,
+      el('h2', null, aMiAmigo ? 'Escribile a ' + estado.amigo.nombre : 'Tu amigo invisible'),
+      el('p', { class: 'aviso' }, aMiAmigo
+        ? 'No va a saber que sos vos. Sirve para preguntar talles, colores o lo que necesites.'
+        : 'Acá ves lo que te escribe quien te regala a vos, y podés responderle.'),
+      el('div', { class: 'hilo' },
+        msgs.length
+          ? msgs.map(m => el('div', { class: 'msg ' + (m.mio ? 'mio' : 'otro') }, m.texto, el('small', null, m.fecha)))
+          : el('p', { class: 'aviso' }, aMiAmigo ? 'Sin mensajes todavía.' : 'Todavía no te escribió.')),
+      el('label', { for: id, class: 'aviso' }, aMiAmigo ? 'Tu mensaje (anónimo)' : 'Mensaje para tu amigo invisible'),
+      ta, err, enviar);
+  }
+
+  cargar();
+</script>
+</body>
+</html>
